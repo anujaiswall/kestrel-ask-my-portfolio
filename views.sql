@@ -164,10 +164,13 @@ book AS (
         CAST(NULL AS DECIMAL(38, 10)) AS cost_usd_sold
     FROM trades t
     WHERE t.n = 1
-    UNION ALL
+       UNION ALL
     SELECT
         t.*,
-        CASE t.type WHEN 'BUY' THEN b.units_after + t.units ELSE b.units_after - t.units END,
+        CASE WHEN t.type = 'BUY' THEN b.units_after + t.units
+             WHEN t.units > b.units_after
+                 THEN error('SELL ' || t.txn_id || ' sells more units than held')
+             ELSE b.units_after - t.units END,
         CASE t.type WHEN 'BUY' THEN b.cost_local_after + t.amount
              ELSE b.cost_local_after - CAST(b.cost_local_after * t.units / b.units_after AS DECIMAL(38, 10)) END,
         CASE t.type WHEN 'BUY' THEN b.cost_usd_after + t.amount_usd
