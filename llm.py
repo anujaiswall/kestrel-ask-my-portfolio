@@ -64,7 +64,7 @@ def chat(messages, tools=None, model=None,tool_choice=None) -> Reply:
             response = _client.chat.completions.create(**kwargs)
             break
         except BadRequestError as err:
-            if "failed_generation" in str(err) or "Parsing failed" in str(err):
+            if any(s in str(err) for s in ("failed_generation", "Parsing failed", "did not call a tool")):
                 raise GenerationError(str(err)) from err
             raise
         except (RateLimitError, APIConnectionError, InternalServerError) as err:

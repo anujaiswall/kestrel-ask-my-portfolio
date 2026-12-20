@@ -1,0 +1,172 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1d1d1f;
+  background: #fafafa;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+h2 {
+  margin: 24px 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b6b70;
+}
+
+.sub,
+.muted {
+  color: #6b6b70;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  border-radius: 8px;
+  border: 1px solid #d2d2d7;
+  padding: 10px 12px;
+  background: white;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+}
+
+button[type="submit"] {
+  min-width: 104px;
+  background: #1d1d1f;
+  color: white;
+  border-color: #1d1d1f;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 24px;
+}
+
+.chip {
+  font-size: 0.8rem;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: #3a3a3c;
+}
+
+.chip:hover:not(:disabled) {
+  background: #f0f0f2;
+}
+
+.answer {
+  font-size: 2.2rem;
+  font-weight: 600;
+  margin: 8px 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer.small {
+  font-size: 1.2rem;
+}
+
+.explanation {
+  margin: 0;
+  color: #3a3a3c;
+}
+
+pre {
+  background: #f2f2f4;
+  border-radius: 8px;
+  padding: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+  background: white;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 6px 10px;
+  border-bottom: 1px solid #e5e5ea;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  font-weight: 600;
+}
+
+.box {
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 8px 0;
+}
+
+.box p {
+  margin: 4px 0 0;
+}
+
+.refused {
+  background: #fff8e6;
+  border: 1px solid #f0d48a;
+}
+
+.error {
+  background: #fdecec;
+  border: 1px solid #f2b8b5;
+  color: #8a1c1c;
+}
+
+.warnings {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: #8a5a00;
+}
+
+.meta {
+  margin-top: 16px;
+  font-size: 0.75rem;
+  color: #8e8e93;
+}
