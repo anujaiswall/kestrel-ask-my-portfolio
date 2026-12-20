@@ -1,0 +1,42 @@
+{
+  "q1_total_value_2026_09_30": {
+    "total_usd": 1011411.53
+  },
+  "q2_best_q3_return": {
+    "best_account": "ACC-3",
+    "returns": {
+      "ACC-1": -0.03197745,
+      "ACC-2": -0.06509295,
+      "ACC-3": 0.01762867,
+      "ACC-4": -0.08174801
+    }
+  },
+  "q3_fees_2026_by_account": {
+    "fees_usd": {
+      "ACC-1": 363.23,
+      "ACC-2": 371.25,
+      "ACC-3": 334.71,
+      "ACC-4": 317.54
+    },
+    "unconverted": [
+      {
+        "txn_id": "T0127",
+        "account_id": "ACC-3",
+        "amount": 31.47,
+        "currency": "CHF"
+      }
+    ]
+  },
+  "q4_realized_gain_2026": {
+    "realized_gain_usd": 13022.04,
+    "alt_local_gain_at_sell_fx": 13737.81
+  },
+  "q5_equity_share_2026_06_30": {
+    "share_of_total_incl_cash": 0.7558914,
+    "share_of_holdings_excl_cash": 0.79373724
+  },
+  "q6_bond_fund_dividend_yield_2025": {
+    "answerable": false,
+    "reason": "data starts 2026-01-02; there are also two bond funds (USBF, EUBF)"
+  }
+}
