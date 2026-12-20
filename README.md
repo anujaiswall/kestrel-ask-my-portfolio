@@ -5,6 +5,8 @@ The model only writes SQL; DuckDB does every calculation and code formats the an
 
 ## Setup
 
+Requires Python 3.11+ (DuckDB 2 needs it) and Node 20.19+ or 22.12+ (Vite 8).
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 cp .env.example .env                       # then add a Groq API key (free tier is enough)
