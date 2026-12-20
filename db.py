@@ -9,7 +9,7 @@ import duckdb
 
 DATA_DIR = Path(os.environ.get("KESTREL_DATA_DIR", Path(__file__).parent / "data"))
 VIEWS_SQL = Path(__file__).parent / "views.sql"
-VIEWS = ["v_prices", "v_transactions", "v_daily_cash"]
+VIEWS = ["v_prices", "v_transactions", "v_daily_cash","v_daily_positions", "v_daily_value","v_realized_gains"]
 
 # Explicit column types so DuckDB never guesses (money as DECIMAL, not float).
 TABLES = {
