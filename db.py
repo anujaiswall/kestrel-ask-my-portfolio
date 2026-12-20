@@ -1,6 +1,6 @@
 """Load the Kestrel CSVs into an in-memory DuckDB database.
 
-The raw CSVs are loaded unchanged; data fixes (e.g. GB1 pence) live in views on top.
+The raw CSVs are loaded unchanged; data fixes (e.g. GB1 pence) live in views defined in views.sql.
 """
 import os
 from pathlib import Path
@@ -8,6 +8,8 @@ from pathlib import Path
 import duckdb
 
 DATA_DIR = Path(os.environ.get("KESTREL_DATA_DIR", Path(__file__).parent / "data"))
+VIEWS_SQL = Path(__file__).parent / "views.sql"
+VIEWS = ["v_prices", "v_transactions", "v_daily_cash"]
 
 # Explicit column types so DuckDB never guesses (money as DECIMAL, not float).
 TABLES = {
@@ -38,11 +40,13 @@ def connect(data_dir: Path = DATA_DIR) -> duckdb.DuckDBPyConnection:
             f"CREATE TABLE {name} AS SELECT * FROM read_csv(?, header = true, columns = ?)",
             [str(path), columns],
         )
+    con.execute(VIEWS_SQL.read_text())
     return con
+   
 
 
 if __name__ == "__main__":
     con = connect()
-    for name in TABLES:
+    for name in [*TABLES, *VIEWS]:
         count = con.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
         print(f"{name:<13} {count:>5} rows")
