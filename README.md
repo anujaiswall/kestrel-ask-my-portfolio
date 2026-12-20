@@ -80,7 +80,7 @@ The scorer checks *that* the agent refused, not *why*: 20b once refused 2025 wit
   day; same-day trades are ordered by `txn_id`. Q2's fee (charged 07-01) therefore falls in Q3.
 - **"2026" means the data available** (01-02 to 11-30). Selling more units than held is treated as a data error.
 
-## With another week
+## further works
 
 - Put cost basis and unrealized gain in `v_daily_positions` so the model never derives cost basis itself.
 - Add the CHF caveat in code (whenever a query sums fees or all transaction types) instead of relying on the model.
