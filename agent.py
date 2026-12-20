@@ -46,6 +46,7 @@ Rules:
 - Name output columns by unit: money in USD ends with _usd, ratios end with _pct (return the ratio, e.g. 0.0176,
   not 1.76). Do not round. Include an identifying column (e.g. account_id) when returning several rows,
   and always include the value behind the answer (e.g. the return next to the best account).
+- For "which ... highest / most / lowest" questions, sort so the answer is the first row.
 - If the question names something ambiguous (e.g. "the bond fund" matches USBF and EUBF), return one row per match.
 - If the data cannot answer the question (dates outside the coverage, missing fields), call cannot_answer.
 - explanation: one line describing the method, filters and dates. Never state result numbers; you do not see them."""

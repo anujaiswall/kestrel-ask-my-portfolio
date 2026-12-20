@@ -1,0 +1,198 @@
+diff -ruN a/agent.py b/agent.py
+--- a/agent.py	2026-12-20 14:46:21.916293709 +0530
++++ b/agent.py	2026-12-20 14:46:27.904491750 +0530
+@@ -23,10 +23,11 @@
+ 
+ VIEW_NOTES = {
+     "v_prices": "daily close per security, in its own currency and in USD (GB1 pence already fixed)",
+-    "v_transactions": "every transaction; signed_amount is + cash in / - cash out; signed_units is + BUY / - SELL; "
+-                      "amount_usd at that day's FX (NULL when no FX rate exists); is_external_flow = DEPOSIT/WITHDRAWAL",
++    "v_transactions": "every transaction; amount / amount_usd are always positive (as on the statement); cash_change(_usd) is the "
++                      "effect on cash (+ in / - out); units_change is + BUY / - SELL; amount_usd uses that day's FX "
++                      "(NULL when no FX rate exists); is_external_flow = DEPOSIT/WITHDRAWAL",
+     "v_daily_cash": "end-of-day cash per account per business day, local and USD",
+-    "v_daily_positions": "end-of-day units held per account and security (non-zero only), with asset_class and market value",
++    "v_daily_positions": "end-of-day units held per account and security (non-zero only), with asset_class and holding_value(_usd) = units x close",
+     "v_daily_value": "end-of-day account value in USD: holdings_usd + cash_usd = total_value_usd",
+     "v_realized_gains": "one row per SELL: average-cost realized gain; realized_gain_usd uses each BUY's and the SELL's own FX rate",
+ }
+@@ -40,7 +41,9 @@
+   For a period starting before the data, use DATE '2026-01-02' (all accounts were empty then).
+   Deposits and withdrawals are excluded by modified_dietz itself; do not subtract them again.
+ - Portfolio-level return across accounts = sum(gain_usd) / sum(denominator_usd) from modified_dietz.
+-- Portfolio value includes cash. Equity share = equity market_value_usd / total_value_usd on that date.
++- "Value", "worth" and "market value" of an account or the portfolio mean total_value_usd from v_daily_value
++  (holdings + cash). Use holding_value_usd only when the question asks about holdings or specific securities.
++- Equity share = equity holding_value_usd / total_value_usd on that date.
+ - Realized gains: sum realized_gain_usd from v_realized_gains.
+ - Fee T0127 is in CHF and has no FX rate (amount_usd is NULL); USD totals exclude it. Say so in the explanation.
+ - Name output columns by unit: money in USD ends with _usd, ratios end with _pct (return the ratio, e.g. 0.0176,
+@@ -173,8 +176,16 @@
+               "output_tokens": 0, "cost_usd": 0.0, "warnings": []}
+ 
+     for attempt in range(1, MAX_ATTEMPTS + 1):
+-        reply = llm.chat(messages, tools=TOOLS, model=model, tool_choice="required")
+         result["attempts"] = attempt
++        try:
++            reply = llm.chat(messages, tools=TOOLS, model=model, tool_choice="required")
++        except llm.GenerationError:  # the provider could not parse the model's tool call
++            error = "the model's tool call could not be parsed"
++            result["warnings"].append(f"attempt {attempt}: {error}")
++            messages = messages[:2] + [{"role": "user", "content":
++                "Your previous tool call could not be parsed. Call run_query or cannot_answer again "
++                "with valid JSON arguments."}]
++            continue
+         for key in ("latency_s", "waited_s", "input_tokens", "output_tokens"):
+             result[key] += getattr(reply, key)
+         result["cost_usd"] = None if reply.cost_usd is None or result["cost_usd"] is None \
+diff -ruN a/check.py b/check.py
+--- a/check.py	2026-12-20 14:46:21.916332145 +0530
++++ b/check.py	2026-12-20 14:46:21.919762909 +0530
+@@ -61,8 +61,8 @@
+ 
+ # Q5 equity share on 2026-06-30
+ q5 = truth["q5_equity_share_2026_06_30"]
+-equity, holdings = sql("""SELECT sum(market_value_usd) FILTER (WHERE asset_class = 'equity'),
+-                                 sum(market_value_usd)
++equity, holdings = sql("""SELECT sum(holding_value_usd) FILTER (WHERE asset_class = 'equity'),
++                                 sum(holding_value_usd)
+                           FROM v_daily_positions WHERE date = DATE '2026-06-30'""")[0]
+ total = sql("SELECT sum(total_value_usd) FROM v_daily_value WHERE date = DATE '2026-06-30'")[0][0]
+ check("Q5 equity share incl. cash", q5["share_of_total_incl_cash"], equity / total, RATIO_TOL)
+diff -ruN a/ground_truth.py b/ground_truth.py
+--- a/ground_truth.py	2026-12-20 14:46:21.916311893 +0530
++++ b/ground_truth.py	2026-12-20 14:46:21.923156346 +0530
+@@ -277,6 +277,11 @@
+          number(flows_usd({"INTEREST"}, 2026, account_id="ACC-4"))),
+         ("net_deposits", "What were net deposits (deposits minus withdrawals) in 2026, in USD?", number(deposits)),
+         ("realized_acc1", "What was the realized gain on sales in ACC-1 in 2026?", number(realized_gains(2026, "ACC-1")[0])),
++        # added after v1, to check the v2 fixes generalise beyond the questions that failed
++        ("buys_acc1", "How much did ACC-1 spend buying securities in 2026, in USD?",
++         number(flows_usd({"BUY"}, 2026, account_id="ACC-1"))),
++        ("holdings_owner", "What were Mei Lin's holdings worth on 2026-09-30, excluding cash?",
++         number(sum(account_value(x, q3_end)[k] for x in ("ACC-1", "ACC-2") for k in ("equity", "bond")))),
+         ("unrealized_nov", "What was the total unrealized gain on all holdings on 2026-11-30?",
+          number(unrealized_gain(date(2026, 11, 30)))),
+ 
+diff -ruN a/llm.py b/llm.py
+--- a/llm.py	2026-12-20 14:46:21.916304005 +0530
++++ b/llm.py	2026-12-20 14:46:21.922013819 +0530
+@@ -8,7 +8,7 @@
+ from dataclasses import dataclass
+ 
+ from dotenv import load_dotenv
+-from openai import APIConnectionError, InternalServerError, OpenAI, RateLimitError
++from openai import APIConnectionError, BadRequestError, InternalServerError, OpenAI, RateLimitError
+ 
+ load_dotenv()
+ 
+@@ -32,6 +32,10 @@
+ )
+ 
+ 
++class GenerationError(Exception):
++    """The provider rejected the model's own output (e.g. a malformed tool call), not our request."""
++
++
+ @dataclass
+ class Reply:
+     message: object          # the assistant message (content and/or tool_calls)
+@@ -59,6 +63,10 @@
+         try:
+             response = _client.chat.completions.create(**kwargs)
+             break
++        except BadRequestError as err:
++            if "failed_generation" in str(err) or "Parsing failed" in str(err):
++                raise GenerationError(str(err)) from err
++            raise
+         except (RateLimitError, APIConnectionError, InternalServerError) as err:
+             if attempt == MAX_RETRIES:
+                 raise
+diff -ruN a/views.sql b/views.sql
+--- a/views.sql	2026-12-20 14:46:21.916322542 +0530
++++ b/views.sql	2026-12-20 14:46:21.918603421 +0530
+@@ -20,8 +20,9 @@
+ 
+ 
+ -- 2. Transactions with signs and USD values.
+---    signed_amount: effect on the account's cash (+ money in, - money out).
+---    signed_units:  effect on the position (+ BUY, - SELL, NULL otherwise).
++--    amount / amount_usd: always positive, as on the statement (use for "how much was paid / received").
++--    cash_change(_usd): effect on the account's cash (+ money in, - money out); sum it for net cash movement.
++--    units_change: effect on the position (+ BUY, - SELL, NULL otherwise).
+ --    amount_usd is NULL when there is no FX rate for the currency (the CHF fee T0127).
+ CREATE OR REPLACE VIEW v_transactions AS
+ SELECT
+@@ -34,12 +35,12 @@
+     t.amount,
+     t.currency,
+     CASE WHEN t.type IN ('DEPOSIT', 'SELL', 'DIVIDEND', 'INTEREST') THEN t.amount
+-         ELSE -t.amount END AS signed_amount,
+-    CASE t.type WHEN 'BUY' THEN t.units WHEN 'SELL' THEN -t.units END AS signed_units,
++         ELSE -t.amount END AS cash_change,
++    CASE t.type WHEN 'BUY' THEN t.units WHEN 'SELL' THEN -t.units END AS units_change,
+     fx.rate_to_usd,
+     t.amount * fx.rate_to_usd AS amount_usd,
+     CASE WHEN t.type IN ('DEPOSIT', 'SELL', 'DIVIDEND', 'INTEREST') THEN t.amount
+-         ELSE -t.amount END * fx.rate_to_usd AS signed_amount_usd,
++         ELSE -t.amount END * fx.rate_to_usd AS cash_change_usd,
+     t.type IN ('DEPOSIT', 'WITHDRAWAL') AS is_external_flow
+ FROM transactions t
+ LEFT JOIN fx_rates fx ON fx.currency = t.currency AND fx.date = t.date;
+@@ -53,7 +54,7 @@
+     SELECT DISTINCT date FROM fx_rates
+ ),
+ daily_flows AS (
+-    SELECT t.account_id, t.date, sum(t.signed_amount) AS net_amount
++    SELECT t.account_id, t.date, sum(t.cash_change) AS net_amount
+     FROM v_transactions t
+     JOIN accounts a USING (account_id)
+     WHERE t.currency = a.currency
+@@ -83,12 +84,12 @@
+     SELECT DISTINCT date FROM fx_rates
+ ),
+ held AS (  -- every (account, security) pair that was ever traded
+-    SELECT DISTINCT account_id, security_id FROM v_transactions WHERE signed_units IS NOT NULL
++    SELECT DISTINCT account_id, security_id FROM v_transactions WHERE units_change IS NOT NULL
+ ),
+ daily_trades AS (
+-    SELECT account_id, security_id, date, sum(signed_units) AS net_units
++    SELECT account_id, security_id, date, sum(units_change) AS net_units
+     FROM v_transactions
+-    WHERE signed_units IS NOT NULL
++    WHERE units_change IS NOT NULL
+     GROUP BY ALL
+ ),
+ running AS (
+@@ -111,9 +112,9 @@
+     p.currency,
+     r.units,
+     p.close,
+-    r.units * p.close AS market_value,
++    r.units * p.close AS holding_value,
+     p.rate_to_usd,
+-    r.units * p.close_usd AS market_value_usd
++    r.units * p.close_usd AS holding_value_usd
+ FROM running r
+ JOIN securities s USING (security_id)
+ JOIN v_prices p USING (security_id, date)
+@@ -123,7 +124,7 @@
+ -- 5. End-of-day total value per account in USD: holdings + cash.
+ CREATE OR REPLACE VIEW v_daily_value AS
+ WITH holdings AS (
+-    SELECT account_id, date, sum(market_value_usd) AS holdings_usd
++    SELECT account_id, date, sum(holding_value_usd) AS holdings_usd
+     FROM v_daily_positions
+     GROUP BY ALL
+ )
+@@ -221,8 +222,8 @@
+ flows AS (
+     SELECT
+         account_id,
+-        sum(signed_amount_usd) AS net_flows,
+-        sum(signed_amount_usd * (end_date - date) / (end_date - start_date)) AS weighted_flows
++        sum(cash_change_usd) AS net_flows,
++        sum(cash_change_usd * (end_date - date) / (end_date - start_date)) AS weighted_flows
+     FROM v_transactions
+     WHERE is_external_flow AND date > start_date AND date <= end_date
+     GROUP BY account_id

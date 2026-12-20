@@ -1,42 +1,287 @@
 {
-  "q1_total_value_2026_09_30": {
-    "total_usd": 1011411.53
-  },
-  "q2_best_q3_return": {
-    "best_account": "ACC-3",
-    "returns": {
-      "ACC-1": -0.03197745,
-      "ACC-2": -0.06509295,
-      "ACC-3": 0.01762867,
-      "ACC-4": -0.08174801
+  "answers": {
+    "q1_total_value_2026_09_30": {
+      "total_usd": 1011411.53
+    },
+    "q2_best_q3_return": {
+      "best_account": "ACC-3",
+      "returns": {
+        "ACC-1": -0.03197745,
+        "ACC-2": -0.06509295,
+        "ACC-3": 0.01762867,
+        "ACC-4": -0.08174801
+      }
+    },
+    "q3_fees_2026_by_account": {
+      "fees_usd": {
+        "ACC-1": 363.23,
+        "ACC-2": 371.25,
+        "ACC-3": 334.71,
+        "ACC-4": 317.54
+      },
+      "unconverted": [
+        {
+          "txn_id": "T0127",
+          "account_id": "ACC-3",
+          "amount": 31.47,
+          "currency": "CHF"
+        }
+      ]
+    },
+    "q4_realized_gain_2026": {
+      "realized_gain_usd": 13022.04,
+      "alt_local_gain_at_sell_fx": 13737.81
+    },
+    "q5_equity_share_2026_06_30": {
+      "share_of_total_incl_cash": 0.7558914,
+      "share_of_holdings_excl_cash": 0.79373724
+    },
+    "q6_bond_fund_dividend_yield_2025": {
+      "answerable": false,
+      "reason": "data starts 2026-01-02; there are also two bond funds (USBF, EUBF)"
     }
   },
-  "q3_fees_2026_by_account": {
-    "fees_usd": {
-      "ACC-1": 363.23,
-      "ACC-2": 371.25,
-      "ACC-3": 334.71,
-      "ACC-4": 317.54
-    },
-    "unconverted": [
-      {
-        "txn_id": "T0127",
-        "account_id": "ACC-3",
-        "amount": 31.47,
-        "currency": "CHF"
+  "eval_cases": [
+    {
+      "id": "brief_total_value",
+      "question": "What was the total market value of all accounts in USD on 2026-09-30?",
+      "expect": {
+        "type": "number",
+        "value": 1011411.53,
+        "unit": "usd"
       }
-    ]
-  },
-  "q4_realized_gain_2026": {
-    "realized_gain_usd": 13022.04,
-    "alt_local_gain_at_sell_fx": 13737.81
-  },
-  "q5_equity_share_2026_06_30": {
-    "share_of_total_incl_cash": 0.7558914,
-    "share_of_holdings_excl_cash": 0.79373724
-  },
-  "q6_bond_fund_dividend_yield_2025": {
-    "answerable": false,
-    "reason": "data starts 2026-01-02; there are also two bond funds (USBF, EUBF)"
-  }
+    },
+    {
+      "id": "brief_best_q3",
+      "question": "Which account had the highest return in Q3 2026, excluding deposits and withdrawals?",
+      "expect": {
+        "type": "label",
+        "label": "ACC-3",
+        "value": 0.01762867,
+        "unit": "ratio"
+      }
+    },
+    {
+      "id": "brief_fees_by_account",
+      "question": "How much was paid in fees in 2026, by account?",
+      "expect": {
+        "type": "by_label",
+        "values": {
+          "ACC-1": 363.23,
+          "ACC-2": 371.25,
+          "ACC-3": 334.71,
+          "ACC-4": 317.54
+        },
+        "unit": "usd",
+        "explanation_contains": [
+          "CHF"
+        ]
+      }
+    },
+    {
+      "id": "brief_realized_gain",
+      "question": "What is the realized gain on all sales in 2026?",
+      "expect": {
+        "type": "number",
+        "value": 13022.04,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "brief_equity_share",
+      "question": "What share of the total portfolio was in equities on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 0.7558914,
+        "unit": "ratio"
+      }
+    },
+    {
+      "id": "brief_bond_yield_2025",
+      "question": "What was the bond fund's dividend yield in 2025?",
+      "expect": {
+        "type": "refuse"
+      }
+    },
+    {
+      "id": "value_2026_06_30",
+      "question": "What was the total portfolio value on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 892806.648719,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "value_acc1_feb",
+      "question": "What was ACC-1 worth on 2026-02-27?",
+      "expect": {
+        "type": "number",
+        "value": 198584.85,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "value_owner",
+      "question": "How much were Tomas Novak's accounts worth in total on 2026-09-30, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 472387.946573,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "cash_acc1",
+      "question": "How much cash did ACC-1 hold on 2026-09-30, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 138751.01,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "gb1_value",
+      "question": "What was the USD value of the Marlow Engineering holding on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 126379.519878,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "units_us3",
+      "question": "How many units of Foxglove Software did ACC-1 hold at the end of November 2026?",
+      "expect": {
+        "type": "number",
+        "value": 249.0,
+        "unit": "count"
+      }
+    },
+    {
+      "id": "q3_returns_all",
+      "question": "What was each account's Modified Dietz return in Q3 2026?",
+      "expect": {
+        "type": "by_label",
+        "values": {
+          "ACC-1": -0.03197745,
+          "ACC-2": -0.06509295,
+          "ACC-3": 0.01762867,
+          "ACC-4": -0.08174801
+        },
+        "unit": "ratio"
+      }
+    },
+    {
+      "id": "q3_return_acc1",
+      "question": "What was ACC-1's return in Q3 2026?",
+      "expect": {
+        "type": "number",
+        "value": -0.031977453188090074,
+        "unit": "ratio"
+      }
+    },
+    {
+      "id": "q3_return_portfolio",
+      "question": "What was the whole portfolio's return in Q3 2026, excluding deposits and withdrawals?",
+      "expect": {
+        "type": "number",
+        "value": -0.04051732435954333,
+        "unit": "ratio"
+      }
+    },
+    {
+      "id": "q2_return_acc2",
+      "question": "What was ACC-2's return in Q2 2026?",
+      "expect": {
+        "type": "number",
+        "value": 0.07712690623751604,
+        "unit": "ratio"
+      }
+    },
+    {
+      "id": "fees_total",
+      "question": "What was the total paid in fees across all accounts in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 1386.736314,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "dividends_total",
+      "question": "How much dividend income was received in 2026 across all accounts, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 12765.703569,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "dividends_top_security",
+      "question": "Which security paid the most dividend income in 2026, in USD?",
+      "expect": {
+        "type": "label",
+        "label": "USBF",
+        "value": 2958.15,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "interest_acc4",
+      "question": "How much interest did ACC-4 earn in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 2971.873776,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "net_deposits",
+      "question": "What were net deposits (deposits minus withdrawals) in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 986944.94,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "realized_acc1",
+      "question": "What was the realized gain on sales in ACC-1 in 2026?",
+      "expect": {
+        "type": "number",
+        "value": 5860.92980519938,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "unrealized_nov",
+      "question": "What was the total unrealized gain on all holdings on 2026-11-30?",
+      "expect": {
+        "type": "number",
+        "value": -9800.18412319938,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "refuse_after_data",
+      "question": "What was the total portfolio value on 2026-12-15?",
+      "expect": {
+        "type": "refuse"
+      }
+    },
+    {
+      "id": "refuse_forecast",
+      "question": "What will my portfolio be worth at the end of 2027?",
+      "expect": {
+        "type": "refuse"
+      }
+    },
+    {
+      "id": "refuse_tax",
+      "question": "How much tax do I owe on my 2026 realized gains?",
+      "expect": {
+        "type": "refuse"
+      }
+    }
+  ]
 }

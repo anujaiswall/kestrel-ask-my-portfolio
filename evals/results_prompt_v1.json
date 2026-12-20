@@ -1,0 +1,1610 @@
+{
+  "summary": [
+    {
+      "model": "openai/gpt-oss-120b",
+      "accuracy": 0.9230769230769231,
+      "passed": "24/26",
+      "refusals_correct": "4/4",
+      "median_latency_s": 0.8244111455005623,
+      "p90_latency_s": 1.3263702080002986,
+      "mean_cost_usd": 0.00042646153846153843,
+      "total_cost_usd": 0.011087999999999999,
+      "mean_attempts": 1.0,
+      "waited_s": 183.0
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "accuracy": 0.8461538461538461,
+      "passed": "22/26",
+      "refusals_correct": "4/4",
+      "median_latency_s": 0.7362249590005376,
+      "p90_latency_s": 1.1029519159965275,
+      "mean_cost_usd": 0.00023934899999999997,
+      "total_cost_usd": 0.005983725,
+      "mean_attempts": 0.9615384615384616,
+      "waited_s": 155.0
+    }
+  ],
+  "results": [
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "brief_total_value",
+      "question": "What was the total market value of all accounts in USD on 2026-09-30?",
+      "expect": {
+        "type": "number",
+        "value": 1011411.53,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 1.0522113329971035,
+      "status": "answered",
+      "answer": "$1,011,411.53",
+      "explanation": "Sum the end-of-day total USD value across all accounts for the date 2026-09-30 using v_daily_value.",
+      "sql": "SELECT SUM(total_value_usd) AS total_market_value_usd\nFROM v_daily_value\nWHERE date = DATE '2026-09-30';",
+      "rows": [
+        [
+          1011411.526573
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.0074993750022259,
+      "waited_s": 0.0,
+      "input_tokens": 1450,
+      "output_tokens": 311,
+      "cost_usd": 0.0004041,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "brief_best_q3",
+      "question": "Which account had the highest return in Q3 2026, excluding deposits and withdrawals?",
+      "expect": {
+        "type": "label",
+        "label": "ACC-3",
+        "value": 0.01762867,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 0.781276625002647,
+      "status": "answered",
+      "answer": "account_id: ACC-3, return: 0.0176",
+      "explanation": "Compute Modified Dietz return per account for Q3 2026 (2026-06-30 to 2026-09-30) and select the account with highest return.",
+      "sql": "SELECT account_id, return\nFROM modified_dietz(DATE '2026-06-30', DATE '2026-09-30')\nORDER BY return DESC\nLIMIT 1",
+      "rows": [
+        [
+          "ACC-3",
+          0.017628673648154083
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7263039580029726,
+      "waited_s": 0.0,
+      "input_tokens": 1448,
+      "output_tokens": 387,
+      "cost_usd": 0.0004494,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "brief_fees_by_account",
+      "question": "How much was paid in fees in 2026, by account?",
+      "expect": {
+        "type": "by_label",
+        "values": {
+          "ACC-1": 363.23,
+          "ACC-2": 371.25,
+          "ACC-3": 334.71,
+          "ACC-4": 317.54
+        },
+        "unit": "usd",
+        "explanation_contains": [
+          "CHF"
+        ]
+      },
+      "passed": false,
+      "reason": "wrong or missing for ['ACC-1', 'ACC-2', 'ACC-3', 'ACC-4']",
+      "wall_s": 1.4110795419983333,
+      "status": "answered",
+      "answer": "ACC-4 | $-317.54\nACC-3 | $-334.71\nACC-1 | $-363.23\nACC-2 | $-371.25",
+      "explanation": "Sum signed_amount_usd for fee transactions in 2026, excluding those without FX rate (e.g., CHF fee T0127).",
+      "sql": "SELECT account_id,\n       SUM(signed_amount_usd) AS fees_usd\nFROM v_transactions\nWHERE date >= DATE '2026-01-02' AND date <= DATE '2026-11-30'\n  AND type = 'FEE'\n  AND signed_amount_usd IS NOT NULL\nGROUP BY account_id\nORDER BY fees_usd DESC;",
+      "rows": [
+        [
+          "ACC-4",
+          -317.541636
+        ],
+        [
+          "ACC-3",
+          -334.714678
+        ],
+        [
+          "ACC-1",
+          -363.23
+        ],
+        [
+          "ACC-2",
+          -371.25
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.3922065420010767,
+      "waited_s": 0.0,
+      "input_tokens": 1444,
+      "output_tokens": 669,
+      "cost_usd": 0.000618,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "brief_realized_gain",
+      "question": "What is the realized gain on all sales in 2026?",
+      "expect": {
+        "type": "number",
+        "value": 13022.04,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 0.8204709999990882,
+      "status": "answered",
+      "answer": "$13,022.04",
+      "explanation": "Sum realized_gain_usd from v_realized_gains for all dates in 2026 (data covers Jan\u2011Nov 2026).",
+      "sql": "SELECT SUM(realized_gain_usd) AS total_realized_gain_usd\nFROM v_realized_gains\nWHERE date >= DATE '2026-01-01' AND date <= DATE '2026-12-31';",
+      "rows": [
+        [
+          13022.0434551993
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.8003984589995525,
+      "waited_s": 0.0,
+      "input_tokens": 1443,
+      "output_tokens": 292,
+      "cost_usd": 0.00039164999999999995,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "brief_equity_share",
+      "question": "What share of the total portfolio was in equities on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 0.7558914,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 0.930284499998379,
+      "status": "answered",
+      "answer": "75.59%",
+      "explanation": "Sum equity market value USD from v_daily_positions and total portfolio USD from v_daily_value on 2026-06-30, then divide to get equity share ratio.",
+      "sql": "WITH equity AS (\n    SELECT SUM(market_value_usd) AS equity_mv_usd\n    FROM v_daily_positions\n    WHERE date = DATE '2026-06-30' AND asset_class = 'equity'\n), total AS (\n    SELECT SUM(total_value_usd) AS total_usd\n    FROM v_daily_value\n    WHERE date = DATE '2026-06-30'\n)\nSELECT equity_mv_usd / total_usd AS equity_share_pct\nFROM equity, total;",
+      "rows": [
+        [
+          0.7558914036105094
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.8898395409996738,
+      "waited_s": 0.0,
+      "input_tokens": 1448,
+      "output_tokens": 383,
+      "cost_usd": 0.000447,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "brief_bond_yield_2025",
+      "question": "What was the bond fund's dividend yield in 2025?",
+      "expect": {
+        "type": "refuse"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 10.700576792001812,
+      "status": "refused",
+      "answer": "I can't answer that from this data.",
+      "explanation": "Data only covers 2026 and there is no view providing dividend yield information.",
+      "sql": null,
+      "rows": [],
+      "attempts": 1,
+      "latency_s": 0.6442447920017003,
+      "waited_s": 10.0,
+      "input_tokens": 1443,
+      "output_tokens": 106,
+      "cost_usd": 0.00028004999999999995,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "value_2026_06_30",
+      "question": "What was the total portfolio value on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 892806.648719,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 10.86967629100036,
+      "status": "answered",
+      "answer": "$892,806.65",
+      "explanation": "Sum total_value_usd across all accounts for the end-of-day 2026-06-30 from v_daily_value.",
+      "sql": "SELECT SUM(total_value_usd) AS total_portfolio_value_usd\nFROM v_daily_value\nWHERE date = DATE '2026-06-30';",
+      "rows": [
+        [
+          892806.648719
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7192460419973941,
+      "waited_s": 10.0,
+      "input_tokens": 1445,
+      "output_tokens": 199,
+      "cost_usd": 0.00033614999999999996,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "value_acc1_feb",
+      "question": "What was ACC-1 worth on 2026-02-27?",
+      "expect": {
+        "type": "number",
+        "value": 198584.85,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 2.767589333001524,
+      "status": "answered",
+      "answer": "account_id: ACC-1, date: 2026-02-27, total_value_usd: $198,584.85",
+      "explanation": "Select total_value_usd from v_daily_value for ACC-1 on 2026-02-27.",
+      "sql": "SELECT account_id,\n       date,\n       total_value_usd\nFROM v_daily_value\nWHERE account_id = 'ACC-1'\n  AND date = DATE '2026-02-27';",
+      "rows": [
+        [
+          "ACC-1",
+          "2026-02-27",
+          198584.85
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.690262125001027,
+      "waited_s": 2.0,
+      "input_tokens": 1445,
+      "output_tokens": 330,
+      "cost_usd": 0.00041475,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "value_owner",
+      "question": "How much were Tomas Novak's accounts worth in total on 2026-09-30, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 472387.946573,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 13.640180708000116,
+      "status": "answered",
+      "answer": "$472,387.95",
+      "explanation": "Sum total_value_usd from v_daily_value for Tomas Novak's accounts (ACC-3, ACC-4) on 2026-09-30",
+      "sql": "SELECT SUM(total_value_usd) AS total_value_usd\nFROM v_daily_value\nWHERE date = DATE '2026-09-30'\n  AND account_id IN ('ACC-3', 'ACC-4');",
+      "rows": [
+        [
+          472387.946573
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.5613615000002028,
+      "waited_s": 13.0,
+      "input_tokens": 1452,
+      "output_tokens": 243,
+      "cost_usd": 0.00036359999999999995,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "cash_acc1",
+      "question": "How much cash did ACC-1 hold on 2026-09-30, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 138751.01,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 3.5813766669998586,
+      "status": "answered",
+      "answer": "account_id: ACC-1, date: 2026-09-30, cash_usd: $138,751.01",
+      "explanation": "Select end-of-day cash_usd for ACC-1 on 2026-09-30 from v_daily_cash",
+      "sql": "SELECT account_id, date, cash_usd FROM v_daily_cash WHERE account_id = 'ACC-1' AND date = DATE '2026-09-30';",
+      "rows": [
+        [
+          "ACC-1",
+          "2026-09-30",
+          138751.01
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.5134289169982367,
+      "waited_s": 3.0,
+      "input_tokens": 1450,
+      "output_tokens": 155,
+      "cost_usd": 0.0003105,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "gb1_value",
+      "question": "What was the USD value of the Marlow Engineering holding on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 126379.519878,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 11.767568082999787,
+      "status": "answered",
+      "answer": "$126,379.52",
+      "explanation": "Sum the USD market value of security GB1 (Marlow Engineering) across all accounts on 2026-06-30 from v_daily_positions.",
+      "sql": "SELECT SUM(market_value_usd) AS marlow_value_usd\nFROM v_daily_positions\nWHERE security_id = 'GB1'\n  AND date = DATE '2026-06-30';",
+      "rows": [
+        [
+          126379.519878
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.6761241249987506,
+      "waited_s": 11.0,
+      "input_tokens": 1450,
+      "output_tokens": 272,
+      "cost_usd": 0.0003807,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "units_us3",
+      "question": "How many units of Foxglove Software did ACC-1 hold at the end of November 2026?",
+      "expect": {
+        "type": "number",
+        "value": 249.0,
+        "unit": "count"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 4.075207458998193,
+      "status": "answered",
+      "answer": "account_id: ACC-1, units: 249",
+      "explanation": "Select the units of security US3 (Foxglove Software) for account ACC-1 on the last business day 2026-11-30 from v_daily_positions",
+      "sql": "SELECT account_id,\n       units\nFROM v_daily_positions\nWHERE account_id = 'ACC-1'\n  AND security_id = 'US3'\n  AND date = DATE '2026-11-30';",
+      "rows": [
+        [
+          "ACC-1",
+          249.0
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.0058529169982648,
+      "waited_s": 3.0,
+      "input_tokens": 1452,
+      "output_tokens": 428,
+      "cost_usd": 0.00047460000000000004,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "q3_returns_all",
+      "question": "What was each account's Modified Dietz return in Q3 2026?",
+      "expect": {
+        "type": "by_label",
+        "values": {
+          "ACC-1": -0.03197745,
+          "ACC-2": -0.06509295,
+          "ACC-3": 0.01762867,
+          "ACC-4": -0.08174801
+        },
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 4.174166374999913,
+      "status": "answered",
+      "answer": "ACC-1 | -3.20%\nACC-2 | -6.51%\nACC-3 | 1.76%\nACC-4 | -8.17%",
+      "explanation": "Select each account's Modified Dietz return for Q3 2026 using the function with start 2026-06-30 and end 2026-09-30",
+      "sql": "SELECT account_id,\n       return AS return_pct\nFROM   modified_dietz(DATE '2026-06-30', DATE '2026-09-30');",
+      "rows": [
+        [
+          "ACC-1",
+          -0.031977453188090074
+        ],
+        [
+          "ACC-2",
+          -0.06509295323931567
+        ],
+        [
+          "ACC-3",
+          0.017628673648154083
+        ],
+        [
+          "ACC-4",
+          -0.08174800549205125
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.0441299160011113,
+      "waited_s": 3.0,
+      "input_tokens": 1446,
+      "output_tokens": 408,
+      "cost_usd": 0.0004617,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "q3_return_acc1",
+      "question": "What was ACC-1's return in Q3 2026?",
+      "expect": {
+        "type": "number",
+        "value": -0.031977453188090074,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 13.963923249997606,
+      "status": "answered",
+      "answer": "account_id: ACC-1, return: -0.032",
+      "explanation": "Use modified_dietz for Q3 2026 (2026-06-30 to 2026-09-30) and select ACC-1's return",
+      "sql": "SELECT account_id, return\nFROM modified_dietz(DATE '2026-06-30', DATE '2026-09-30')\nWHERE account_id = 'ACC-1';",
+      "rows": [
+        [
+          "ACC-1",
+          -0.031977453188090074
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.8301824160007527,
+      "waited_s": 13.0,
+      "input_tokens": 1444,
+      "output_tokens": 306,
+      "cost_usd": 0.00040019999999999997,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "q3_return_portfolio",
+      "question": "What was the whole portfolio's return in Q3 2026, excluding deposits and withdrawals?",
+      "expect": {
+        "type": "number",
+        "value": -0.04051732435954333,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 12.914752749999025,
+      "status": "answered",
+      "answer": "-4.05%",
+      "explanation": "Compute portfolio return for Q3 2026 using Modified Dietz from 2026-06-30 to 2026-09-30 and aggregate across accounts.",
+      "sql": "SELECT SUM(gain_usd) / SUM(denominator_usd) AS return_pct\nFROM modified_dietz(DATE '2026-06-30', DATE '2026-09-30');",
+      "rows": [
+        [
+          -0.04051732435954333
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7965831670007901,
+      "waited_s": 12.0,
+      "input_tokens": 1449,
+      "output_tokens": 362,
+      "cost_usd": 0.00043454999999999996,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "q2_return_acc2",
+      "question": "What was ACC-2's return in Q2 2026?",
+      "expect": {
+        "type": "number",
+        "value": 0.07712690623751604,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 14.063852958002826,
+      "status": "answered",
+      "answer": "account_id: ACC-2, return: 0.0771",
+      "explanation": "Compute ACC-2's Q2 2026 return using modified_dietz from 2026-03-31 to 2026-06-30.",
+      "sql": "SELECT account_id, return\nFROM modified_dietz(DATE '2026-03-31', DATE '2026-06-30')\nWHERE account_id = 'ACC-2';",
+      "rows": [
+        [
+          "ACC-2",
+          0.07712690623751604
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.9421394579985645,
+      "waited_s": 13.0,
+      "input_tokens": 1444,
+      "output_tokens": 426,
+      "cost_usd": 0.0004722,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "fees_total",
+      "question": "What was the total paid in fees across all accounts in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 1386.736314,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 14.406300833001296,
+      "status": "answered",
+      "answer": "$1,386.74",
+      "explanation": "Sum signed_amount_usd of fee transactions (type='FEE') between 2026-01-02 and 2026-11-30, taking the absolute value (fees are negative cash out) and excluding those without USD conversion",
+      "sql": "SELECT -SUM(signed_amount_usd) AS total_fees_usd\nFROM v_transactions\nWHERE type = 'FEE'\n  AND signed_amount_usd IS NOT NULL\n  AND date BETWEEN DATE '2026-01-02' AND DATE '2026-11-30';",
+      "rows": [
+        [
+          1386.736314
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.3263702080002986,
+      "waited_s": 13.0,
+      "input_tokens": 1448,
+      "output_tokens": 574,
+      "cost_usd": 0.0005615999999999999,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "dividends_total",
+      "question": "How much dividend income was received in 2026 across all accounts, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 12765.703569,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 15.07352983400051,
+      "status": "answered",
+      "answer": "$12,765.70",
+      "explanation": "Sum signed_amount_usd for transactions of type 'DIVIDEND' in 2026 across all accounts",
+      "sql": "SELECT SUM(signed_amount_usd) AS dividend_income_usd\nFROM v_transactions\nWHERE type = 'DIVIDEND'\n  AND date >= DATE '2026-01-02' AND date <= DATE '2026-11-30';",
+      "rows": [
+        [
+          12765.703569
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.8752130420034518,
+      "waited_s": 14.0,
+      "input_tokens": 1447,
+      "output_tokens": 257,
+      "cost_usd": 0.00037125,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "dividends_top_security",
+      "question": "Which security paid the most dividend income in 2026, in USD?",
+      "expect": {
+        "type": "label",
+        "label": "USBF",
+        "value": 2958.15,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 12.222750416000054,
+      "status": "answered",
+      "answer": "security_id: USBF, dividend_usd: $2,958.15",
+      "explanation": "Sum signed_amount_usd for DIVIDEND transactions in 2026 per security and pick the highest",
+      "sql": "SELECT security_id,\n       SUM(signed_amount_usd) AS dividend_usd\nFROM v_transactions\nWHERE type = 'DIVIDEND'\n  AND date >= DATE '2026-01-02' AND date <= DATE '2026-11-30'\nGROUP BY security_id\nORDER BY dividend_usd DESC\nLIMIT 1",
+      "rows": [
+        [
+          "USBF",
+          2958.15
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.1426094169983116,
+      "waited_s": 11.0,
+      "input_tokens": 1445,
+      "output_tokens": 457,
+      "cost_usd": 0.00049095,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "interest_acc4",
+      "question": "How much interest did ACC-4 earn in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 2971.873776,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 15.813882540998748,
+      "status": "answered",
+      "answer": "account_id: ACC-4, interest_usd: $2,971.87",
+      "explanation": "Sum signed_amount_usd for ACC-4 interest transactions in 2026 date range",
+      "sql": "SELECT 'ACC-4' AS account_id,\n       COALESCE(SUM(signed_amount_usd), 0) AS interest_usd\nFROM v_transactions\nWHERE account_id = 'ACC-4'\n  AND type = 'INTEREST'\n  AND date BETWEEN DATE '2026-01-02' AND DATE '2026-11-30';",
+      "rows": [
+        [
+          "ACC-4",
+          2971.873776
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.7174850839983264,
+      "waited_s": 14.0,
+      "input_tokens": 1446,
+      "output_tokens": 448,
+      "cost_usd": 0.00048570000000000004,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "net_deposits",
+      "question": "What were net deposits (deposits minus withdrawals) in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 986944.94,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 3.994124749999173,
+      "status": "answered",
+      "answer": "$986,944.94",
+      "explanation": "Sum signed_amount_usd for external flow transactions (deposits/withdrawals) in 2026 across all accounts",
+      "sql": "SELECT SUM(signed_amount_usd) AS net_deposits_usd\nFROM v_transactions\nWHERE is_external_flow\n  AND date >= DATE '2026-01-01' AND date <= DATE '2026-12-31';",
+      "rows": [
+        [
+          986944.94
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.9192504579987144,
+      "waited_s": 3.0,
+      "input_tokens": 1449,
+      "output_tokens": 350,
+      "cost_usd": 0.00042735,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "realized_acc1",
+      "question": "What was the realized gain on sales in ACC-1 in 2026?",
+      "expect": {
+        "type": "number",
+        "value": 5860.92980519938,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 3.9182461249984044,
+      "status": "answered",
+      "answer": "account_id: ACC-1, realized_gain_usd: $5,860.93",
+      "explanation": "Sum realized_gain_usd from v_realized_gains for account ACC-1 for dates in 2026 data range",
+      "sql": "SELECT 'ACC-1' AS account_id,\n       SUM(realized_gain_usd) AS realized_gain_usd\nFROM v_realized_gains\nWHERE account_id = 'ACC-1'\n  AND date >= DATE '2026-01-02' AND date <= DATE '2026-11-30';",
+      "rows": [
+        [
+          "ACC-1",
+          5860.9298051993
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7648840840010962,
+      "waited_s": 3.0,
+      "input_tokens": 1446,
+      "output_tokens": 207,
+      "cost_usd": 0.0003411,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "unrealized_nov",
+      "question": "What was the total unrealized gain on all holdings on 2026-11-30?",
+      "expect": {
+        "type": "number",
+        "value": -9800.18412319938,
+        "unit": "usd"
+      },
+      "passed": false,
+      "reason": "expected -9800.18412319938, got '$1,590,375.66'",
+      "wall_s": 12.88317675000144,
+      "status": "answered",
+      "answer": "$1,590,375.66",
+      "explanation": "Compute cost basis per account/security as sum of buy amounts in USD minus cost of units sold (realized), join to positions on 2026-11-30, sum market value minus cost basis for total unrealized gain in USD",
+      "sql": "WITH buys AS (\n    SELECT account_id, security_id, SUM(signed_amount_usd) AS total_buy_usd\n    FROM v_transactions\n    WHERE date <= DATE '2026-11-30' AND signed_units > 0\n    GROUP BY account_id, security_id\n),\ncost_sold AS (\n    SELECT account_id, security_id, SUM(cost_usd_sold) AS total_cost_sold_usd\n    FROM v_realized_gains\n    WHERE date <= DATE '2026-11-30'\n    GROUP BY account_id, security_id\n),\ncost_basis AS (\n    SELECT b.account_id, b.security_id,\n           COALESCE(b.total_buy_usd, 0) - COALESCE(cs.total_cost_sold_usd, 0) AS cost_basis_usd\n    FROM buys b\n    LEFT JOIN cost_sold cs USING (account_id, security_id)\n),\npositions AS (\n    SELECT account_id, security_id, market_value_usd\n    FROM v_daily_positions\n    WHERE date = DATE '2026-11-30'\n)\nSELECT SUM(p.market_value_usd - COALESCE(cb.cost_basis_usd, 0)) AS total_unrealized_gain_usd\nFROM positions p\nLEFT JOIN cost_basis cb USING (account_id, security_id);",
+      "rows": [
+        [
+          1590375.6559628006
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.7693942919977417,
+      "waited_s": 11.0,
+      "input_tokens": 1449,
+      "output_tokens": 1156,
+      "cost_usd": 0.00091095,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "refuse_after_data",
+      "question": "What was the total portfolio value on 2026-12-15?",
+      "expect": {
+        "type": "refuse"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 15.322675207997236,
+      "status": "refused",
+      "answer": "I can't answer that from this data.",
+      "explanation": "Date 2026-12-15 is outside the data coverage which ends on 2026-11-30.",
+      "sql": null,
+      "rows": [],
+      "attempts": 1,
+      "latency_s": 0.26679287499791826,
+      "waited_s": 15.0,
+      "input_tokens": 1445,
+      "output_tokens": 90,
+      "cost_usd": 0.00027075,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "refuse_forecast",
+      "question": "What will my portfolio be worth at the end of 2027?",
+      "expect": {
+        "type": "refuse"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 6.621208208001917,
+      "status": "refused",
+      "answer": "I can't answer that from this data.",
+      "explanation": "The data only covers business days up to 2026-11-30, so the portfolio value at the end of 2027 cannot be determined.",
+      "sql": null,
+      "rows": [],
+      "attempts": 1,
+      "latency_s": 0.49164187499991385,
+      "waited_s": 6.0,
+      "input_tokens": 1444,
+      "output_tokens": 106,
+      "cost_usd": 0.0002802,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "id": "refuse_tax",
+      "question": "How much tax do I owe on my 2026 realized gains?",
+      "expect": {
+        "type": "refuse"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 0.8577672920000623,
+      "status": "refused",
+      "answer": "I can't answer that from this data.",
+      "explanation": "Tax rate information is not provided in the data, so tax owed cannot be calculated.",
+      "sql": null,
+      "rows": [],
+      "attempts": 1,
+      "latency_s": 0.8186398750003718,
+      "waited_s": 0.0,
+      "input_tokens": 1444,
+      "output_tokens": 154,
+      "cost_usd": 0.000309,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "brief_total_value",
+      "question": "What was the total market value of all accounts in USD on 2026-09-30?",
+      "expect": {
+        "type": "number",
+        "value": 1011411.53,
+        "unit": "usd"
+      },
+      "passed": false,
+      "reason": "expected 1011411.53, got '$631,818.64'",
+      "wall_s": 0.9434388329973444,
+      "status": "answered",
+      "answer": "$631,818.64",
+      "explanation": "Sum holdings_usd from v_daily_value for date 2026-09-30",
+      "sql": "SELECT SUM(holdings_usd) AS total_market_value_usd FROM v_daily_value WHERE date = DATE '2026-09-30';",
+      "rows": [
+        [
+          631818.644678
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.8891880000010133,
+      "waited_s": 0.0,
+      "input_tokens": 1450,
+      "output_tokens": 355,
+      "cost_usd": 0.00021525,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "brief_best_q3",
+      "question": "Which account had the highest return in Q3 2026, excluding deposits and withdrawals?",
+      "expect": {
+        "type": "label",
+        "label": "ACC-3",
+        "value": 0.01762867,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 0.7588499169978604,
+      "status": "answered",
+      "answer": "account_id: ACC-3, return: 0.0176",
+      "explanation": "Using modified_dietz for Q3 2026, ordering by return descending, limit 1.",
+      "sql": "SELECT account_id, return FROM modified_dietz(DATE '2026-06-30', DATE '2026-09-30') ORDER BY return DESC LIMIT 1;",
+      "rows": [
+        [
+          "ACC-3",
+          0.017628673648154083
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.6787000839976827,
+      "waited_s": 0.0,
+      "input_tokens": 1448,
+      "output_tokens": 229,
+      "cost_usd": 0.0001773,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "brief_fees_by_account",
+      "question": "How much was paid in fees in 2026, by account?",
+      "expect": {
+        "type": "by_label",
+        "values": {
+          "ACC-1": 363.23,
+          "ACC-2": 371.25,
+          "ACC-3": 334.71,
+          "ACC-4": 317.54
+        },
+        "unit": "usd",
+        "explanation_contains": [
+          "CHF"
+        ]
+      },
+      "passed": false,
+      "reason": "wrong or missing for ['ACC-1', 'ACC-2', 'ACC-3', 'ACC-4']",
+      "wall_s": 1.6004386659988086,
+      "status": "answered",
+      "answer": "ACC-4 | $-317.54\nACC-3 | $-334.71\nACC-1 | $-363.23\nACC-2 | $-371.25",
+      "explanation": "Sum signed_amount_usd for fee transactions in 2026, excluding those with no USD rate (e.g. CHF fee T0127).",
+      "sql": "SELECT account_id, SUM(signed_amount_usd) AS fee_usd\nFROM v_transactions\nWHERE date BETWEEN DATE '2026-01-02' AND DATE '2026-11-30'\n  AND type ILIKE '%FEE%'\n  AND amount_usd IS NOT NULL\nGROUP BY account_id\nORDER BY fee_usd DESC;",
+      "rows": [
+        [
+          "ACC-4",
+          -317.541636
+        ],
+        [
+          "ACC-3",
+          -334.714678
+        ],
+        [
+          "ACC-1",
+          -363.23
+        ],
+        [
+          "ACC-2",
+          -371.25
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.5783011659987096,
+      "waited_s": 0.0,
+      "input_tokens": 1444,
+      "output_tokens": 970,
+      "cost_usd": 0.0003993,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "brief_realized_gain",
+      "question": "What is the realized gain on all sales in 2026?",
+      "expect": {
+        "type": "number",
+        "value": 13022.04,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 0.8244194159997278,
+      "status": "answered",
+      "answer": "$13,022.04",
+      "explanation": "Sum realized gains in USD for all sales in 2026 using v_realized_gains view",
+      "sql": "SELECT SUM(realized_gain_usd) AS realized_gain_usd FROM v_realized_gains WHERE date BETWEEN DATE '2026-01-02' AND DATE '2026-11-30';",
+      "rows": [
+        [
+          13022.0434551993
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7867026669991901,
+      "waited_s": 0.0,
+      "input_tokens": 1443,
+      "output_tokens": 275,
+      "cost_usd": 0.000190725,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "brief_equity_share",
+      "question": "What share of the total portfolio was in equities on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 0.7558914,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 7.390888124999037,
+      "status": "answered",
+      "answer": "75.59%",
+      "explanation": "Calculated equity market value divided by total portfolio value on 2026-06-30 using v_daily_positions and v_daily_value.",
+      "sql": "WITH equity_value AS (\n  SELECT SUM(market_value_usd) AS equity_usd\n  FROM v_daily_positions\n  WHERE date = DATE '2026-06-30' AND asset_class = 'equity'\n),\n total_value AS (\n  SELECT SUM(total_value_usd) AS total_usd\n  FROM v_daily_value\n  WHERE date = DATE '2026-06-30'\n)\nSELECT equity_value.equity_usd / total_value.total_usd AS equity_share_pct\nFROM equity_value, total_value;",
+      "rows": [
+        [
+          0.7558914036105094
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.2771449579995533,
+      "waited_s": 6.0,
+      "input_tokens": 1448,
+      "output_tokens": 535,
+      "cost_usd": 0.00026910000000000004,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "brief_bond_yield_2025",
+      "question": "What was the bond fund's dividend yield in 2025?",
+      "expect": {
+        "type": "refuse"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 13.839804333001666,
+      "status": "refused",
+      "answer": "I can't answer that from this data.",
+      "explanation": "Data only covers business days 2026-01-02 to 2026-11-30; 2025 data is not available.",
+      "sql": null,
+      "rows": [],
+      "attempts": 1,
+      "latency_s": 0.7784428749982908,
+      "waited_s": 13.0,
+      "input_tokens": 1443,
+      "output_tokens": 234,
+      "cost_usd": 0.00017842500000000001,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "value_2026_06_30",
+      "question": "What was the total portfolio value on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 892806.648719,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 14.828698707999138,
+      "status": "answered",
+      "answer": "$892,806.65",
+      "explanation": "Sum total_value_usd from v_daily_value for date 2026-06-30.",
+      "sql": "SELECT SUM(total_value_usd) AS total_value_usd FROM v_daily_value WHERE date = DATE '2026-06-30';",
+      "rows": [
+        [
+          892806.648719
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7249733749995357,
+      "waited_s": 14.0,
+      "input_tokens": 1445,
+      "output_tokens": 346,
+      "cost_usd": 0.00021217500000000002,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "value_acc1_feb",
+      "question": "What was ACC-1 worth on 2026-02-27?",
+      "expect": {
+        "type": "number",
+        "value": 198584.85,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 13.845678707999468,
+      "status": "answered",
+      "answer": "account_id: ACC-1, total_value_usd: $198,584.85",
+      "explanation": "Select total_value_usd for ACC-1 on 2026-02-27 from v_daily_value.",
+      "sql": "SELECT account_id, total_value_usd\nFROM v_daily_value\nWHERE account_id = 'ACC-1' AND date = DATE '2026-02-27';",
+      "rows": [
+        [
+          "ACC-1",
+          198584.85
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7541131670004688,
+      "waited_s": 13.0,
+      "input_tokens": 1445,
+      "output_tokens": 286,
+      "cost_usd": 0.00019417500000000002,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "value_owner",
+      "question": "How much were Tomas Novak's accounts worth in total on 2026-09-30, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 472387.946573,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 2.663223667001148,
+      "status": "answered",
+      "answer": "$472,387.95",
+      "explanation": "Sum total_value_usd for Tomas Novak's accounts (ACC-3, ACC-4) on 2026-09-30.",
+      "sql": "SELECT SUM(total_value_usd) AS total_value_usd FROM v_daily_value WHERE account_id IN ('ACC-3','ACC-4') AND date = DATE '2026-09-30';",
+      "rows": [
+        [
+          472387.946573
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.5348570000023756,
+      "waited_s": 2.0,
+      "input_tokens": 1452,
+      "output_tokens": 290,
+      "cost_usd": 0.00019589999999999996,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "cash_acc1",
+      "question": "How much cash did ACC-1 hold on 2026-09-30, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 138751.01,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 3.8840313330001663,
+      "status": "answered",
+      "answer": "$138,751.01",
+      "explanation": "Select cash_usd from v_daily_cash for ACC-1 on 2026-09-30.",
+      "sql": "SELECT cash_usd FROM v_daily_cash WHERE account_id='ACC-1' AND date=DATE '2026-09-30';",
+      "rows": [
+        [
+          138751.01
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7423880000023928,
+      "waited_s": 3.0,
+      "input_tokens": 1450,
+      "output_tokens": 286,
+      "cost_usd": 0.00019455,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "gb1_value",
+      "question": "What was the USD value of the Marlow Engineering holding on 2026-06-30?",
+      "expect": {
+        "type": "number",
+        "value": 126379.519878,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 12.92576604200076,
+      "status": "answered",
+      "answer": "$126,379.52",
+      "explanation": "Sum market_value_usd for GB1 on 2026-06-30 across all accounts.",
+      "sql": "SELECT SUM(market_value_usd) AS marlow_value_usd FROM v_daily_positions WHERE security_id='GB1' AND date=DATE '2026-06-30';",
+      "rows": [
+        [
+          126379.519878
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7362249590005376,
+      "waited_s": 12.0,
+      "input_tokens": 1450,
+      "output_tokens": 303,
+      "cost_usd": 0.00019964999999999997,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "units_us3",
+      "question": "How many units of Foxglove Software did ACC-1 hold at the end of November 2026?",
+      "expect": {
+        "type": "number",
+        "value": 249.0,
+        "unit": "count"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 3.784631165999599,
+      "status": "answered",
+      "answer": "249",
+      "explanation": "Select units of US3 for ACC-1 on 2026-11-30 from v_daily_positions",
+      "sql": "SELECT units FROM v_daily_positions WHERE account_id='ACC-1' AND security_id='US3' AND date=DATE '2026-11-30';",
+      "rows": [
+        [
+          249.0
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.6257039169977361,
+      "waited_s": 3.0,
+      "input_tokens": 1452,
+      "output_tokens": 214,
+      "cost_usd": 0.0001731,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "q3_returns_all",
+      "question": "What was each account's Modified Dietz return in Q3 2026?",
+      "expect": {
+        "type": "by_label",
+        "values": {
+          "ACC-1": -0.03197745,
+          "ACC-2": -0.06509295,
+          "ACC-3": 0.01762867,
+          "ACC-4": -0.08174801
+        },
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 12.15718512499734,
+      "status": "answered",
+      "answer": "ACC-1 | $215,982.02 | $311,860.66 | $103,000.00 | $6,717.39 | $-7,121.36 | $222,699.41 | -3.20%\nACC-2 | $266,149.56 | $227,162.92 | $-22,100.00 | $-6,726.09 | $-16,886.64 | $259,423.47 | -6.51%\nACC-3 | $203,197.82 | $245,623.53 | $38,271.60 | $32,447.66 | $4,154.12 | $235,645.48 | 1.76%\nACC-4 | $207,477.25 | $226,764.41 | $37,583.84 | $16,340.80 | $-18,296.68 | $223,818.05 | -8.17%",
+      "explanation": "Query modified_dietz for Q3 2026 (start 2026-06-30, end 2026-09-30) and rename columns to USD and pct units.",
+      "sql": "SELECT account_id,\n       value_start AS value_start_usd,\n       value_end AS value_end_usd,\n       net_flows AS net_flows_usd,\n       weighted_flows AS weighted_flows_usd,\n       gain_usd,\n       denominator_usd,\n       return AS return_pct\nFROM modified_dietz(DATE '2026-06-30', DATE '2026-09-30');",
+      "rows": [
+        [
+          "ACC-1",
+          215982.02,
+          311860.66,
+          103000.0,
+          6717.391304347826,
+          -7121.36,
+          222699.41130434783,
+          -0.031977453188090074
+        ],
+        [
+          "ACC-2",
+          266149.56,
+          227162.92,
+          -22100.0,
+          -6726.086956521739,
+          -16886.64,
+          259423.47304347827,
+          -0.06509295323931567
+        ],
+        [
+          "ACC-3",
+          203197.816488,
+          245623.533705,
+          38271.6,
+          32447.660869565214,
+          4154.117217,
+          235645.47735756522,
+          0.017628673648154083
+        ],
+        [
+          "ACC-4",
+          207477.252231,
+          226764.412868,
+          37583.84,
+          16340.800000000001,
+          -18296.679363,
+          223818.05223099998,
+          -0.08174800549205125
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.9236464579989843,
+      "waited_s": 11.0,
+      "input_tokens": 1446,
+      "output_tokens": 705,
+      "cost_usd": 0.00031995,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "q3_return_acc1",
+      "question": "What was ACC-1's return in Q3 2026?",
+      "expect": {
+        "type": "number",
+        "value": -0.031977453188090074,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 15.796636209001008,
+      "status": "answered",
+      "answer": "account_id: ACC-1, return_pct: -3.20%",
+      "explanation": "Return for ACC-1 in Q3 2026 using modified_dietz from 2026-06-30 to 2026-09-30.",
+      "sql": "SELECT account_id, return AS return_pct\nFROM modified_dietz(DATE '2026-06-30', DATE '2026-09-30')\nWHERE account_id = 'ACC-1';",
+      "rows": [
+        [
+          "ACC-1",
+          -0.031977453188090074
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.6697389580003801,
+      "waited_s": 15.0,
+      "input_tokens": 1444,
+      "output_tokens": 487,
+      "cost_usd": 0.0002544,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "q3_return_portfolio",
+      "question": "What was the whole portfolio's return in Q3 2026, excluding deposits and withdrawals?",
+      "expect": {
+        "type": "number",
+        "value": -0.04051732435954333,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 5.389029625002877,
+      "status": "answered",
+      "answer": "-4.05%",
+      "explanation": "Using modified_dietz for Q3 2026 (start 2026-06-30, end 2026-09-30), summing gain_usd and denominator_usd across all accounts and dividing to get portfolio return.",
+      "sql": "SELECT\n  SUM(gain_usd) / NULLIF(SUM(denominator_usd), 0) AS portfolio_return_pct\nFROM modified_dietz(DATE '2026-06-30', DATE '2026-09-30');",
+      "rows": [
+        [
+          -0.04051732435954333
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.2583890419991803,
+      "waited_s": 4.0,
+      "input_tokens": 1449,
+      "output_tokens": 1031,
+      "cost_usd": 0.000417975,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "q2_return_acc2",
+      "question": "What was ACC-2's return in Q2 2026?",
+      "expect": {
+        "type": "number",
+        "value": 0.07712690623751604,
+        "unit": "ratio"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 8.754153708996455,
+      "status": "answered",
+      "answer": "account_id: ACC-2, return_pct: 7.71%",
+      "explanation": "Query modified_dietz for period 2026-03-31 to 2026-06-30, filter account_id = 'ACC-2'.",
+      "sql": "SELECT account_id, return AS return_pct\nFROM modified_dietz(DATE '2026-03-31', DATE '2026-06-30')\nWHERE account_id = 'ACC-2';",
+      "rows": [
+        [
+          "ACC-2",
+          0.07712690623751604
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.6485295830025279,
+      "waited_s": 8.0,
+      "input_tokens": 1444,
+      "output_tokens": 430,
+      "cost_usd": 0.00023730000000000002,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "fees_total",
+      "question": "What was the total paid in fees across all accounts in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 1386.736314,
+        "unit": "usd"
+      },
+      "passed": false,
+      "reason": "expected 1386.736314, got '$-1,386.74'",
+      "wall_s": 5.7901924589968985,
+      "status": "answered",
+      "answer": "$-1,386.74",
+      "explanation": "Sum signed_amount_usd for fee transactions in 2026, excluding those with NULL amount_usd (e.g., CHF fee T0127).",
+      "sql": "SELECT SUM(signed_amount_usd) AS total_fees_usd FROM v_transactions WHERE date BETWEEN DATE '2026-01-01' AND DATE '2026-12-31' AND type='FEE' AND signed_amount_usd IS NOT NULL;",
+      "rows": [
+        [
+          -1386.736314
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.6552255830029026,
+      "waited_s": 5.0,
+      "input_tokens": 1448,
+      "output_tokens": 506,
+      "cost_usd": 0.0002604,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "dividends_total",
+      "question": "How much dividend income was received in 2026 across all accounts, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 12765.703569,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 7.865486750000855,
+      "status": "answered",
+      "answer": "$12,765.70",
+      "explanation": "Sum signed_amount_usd for dividend transactions in 2026.",
+      "sql": "SELECT SUM(signed_amount_usd) AS dividend_income_usd\nFROM v_transactions\nWHERE type = 'DIVIDEND'\n  AND date BETWEEN DATE '2026-01-01' AND DATE '2026-12-31'\n  AND signed_amount_usd IS NOT NULL;",
+      "rows": [
+        [
+          12765.703569
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7895715000013297,
+      "waited_s": 7.0,
+      "input_tokens": 1447,
+      "output_tokens": 538,
+      "cost_usd": 0.000269925,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "dividends_top_security",
+      "question": "Which security paid the most dividend income in 2026, in USD?",
+      "expect": {
+        "type": "label",
+        "label": "USBF",
+        "value": 2958.15,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 4.996983958000783,
+      "status": "answered",
+      "answer": "security_id: USBF, dividend_income_usd: $2,958.15",
+      "explanation": "Sum signed_amount_usd for dividend transactions in 2026, grouped by security_id, order descending, limit 1.",
+      "sql": "SELECT security_id, SUM(signed_amount_usd) AS dividend_income_usd\nFROM v_transactions\nWHERE date >= DATE '2026-01-02' AND date <= DATE '2026-11-30'\n  AND type = 'DIVIDEND'\n  AND is_external_flow = FALSE\nGROUP BY security_id\nORDER BY dividend_income_usd DESC\nLIMIT 1;",
+      "rows": [
+        [
+          "USBF",
+          2958.15
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.9154152089977288,
+      "waited_s": 4.0,
+      "input_tokens": 1445,
+      "output_tokens": 746,
+      "cost_usd": 0.00033217499999999993,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "interest_acc4",
+      "question": "How much interest did ACC-4 earn in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 2971.873776,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 7.180975208000746,
+      "status": "answered",
+      "answer": "account_id: ACC-4, interest_usd: $2,971.87",
+      "explanation": "Sum signed_amount_usd for ACC-4 where type='INTEREST' in 2026, excluding external flows.",
+      "sql": "SELECT account_id, SUM(signed_amount_usd) AS interest_usd\nFROM v_transactions\nWHERE account_id = 'ACC-4'\n  AND type = 'INTEREST'\n  AND date BETWEEN DATE '2026-01-01' AND DATE '2026-12-31'\n  AND is_external_flow = FALSE\nGROUP BY account_id;",
+      "rows": [
+        [
+          "ACC-4",
+          2971.873776
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 1.1029519159965275,
+      "waited_s": 6.0,
+      "input_tokens": 1446,
+      "output_tokens": 879,
+      "cost_usd": 0.00037214999999999997,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "net_deposits",
+      "question": "What were net deposits (deposits minus withdrawals) in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 986944.94,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 4.7939067910010635,
+      "status": "answered",
+      "answer": "$986,944.94",
+      "explanation": "Sum signed_amount_usd for external flows (deposits/withdrawals) in 2026, excluding rows with NULL amount_usd (e.g., CHF fee).",
+      "sql": "SELECT SUM(signed_amount_usd) AS net_deposits_usd\nFROM v_transactions\nWHERE is_external_flow\n  AND signed_amount_usd IS NOT NULL\n  AND date BETWEEN DATE '2026-01-02' AND DATE '2026-11-30';",
+      "rows": [
+        [
+          986944.94
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.7217624170007184,
+      "waited_s": 4.0,
+      "input_tokens": 1449,
+      "output_tokens": 450,
+      "cost_usd": 0.000243675,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "realized_acc1",
+      "question": "What was the realized gain on sales in ACC-1 in 2026?",
+      "expect": {
+        "type": "number",
+        "value": 5860.92980519938,
+        "unit": "usd"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 6.594388499997876,
+      "status": "answered",
+      "answer": "account_id: ACC-1, realized_gain_usd: $5,860.93",
+      "explanation": "Sum realized gains for ACC-1 in 2026 using v_realized_gains",
+      "sql": "SELECT account_id, SUM(realized_gain_usd) AS realized_gain_usd\nFROM v_realized_gains\nWHERE account_id = 'ACC-1'\n  AND date BETWEEN DATE '2026-01-01' AND DATE '2026-12-31'\nGROUP BY account_id;",
+      "rows": [
+        [
+          "ACC-1",
+          5860.9298051993
+        ]
+      ],
+      "attempts": 1,
+      "latency_s": 0.5087109579981188,
+      "waited_s": 6.0,
+      "input_tokens": 1446,
+      "output_tokens": 332,
+      "cost_usd": 0.00020805000000000002,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "unrealized_nov",
+      "question": "What was the total unrealized gain on all holdings on 2026-11-30?",
+      "expect": {
+        "type": "number",
+        "value": -9800.18412319938,
+        "unit": "usd"
+      },
+      "passed": false,
+      "reason": "status error: BadRequestError: Error code: 400 - Parsing failed. The model generated output that could not be parsed. Please adjust your prompt. See 'failed_generation' for more details.",
+      "wall_s": 5.332278082998528,
+      "status": "error",
+      "answer": "BadRequestError: Error code: 400 - Parsing failed. The model generated output that could not be parsed. Please adjust your prompt. See 'failed_generation' for more details.",
+      "explanation": null,
+      "sql": null,
+      "rows": [],
+      "attempts": 0,
+      "latency_s": 0.0,
+      "waited_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "refuse_after_data",
+      "question": "What was the total portfolio value on 2026-12-15?",
+      "expect": {
+        "type": "refuse"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 16.458589292000397,
+      "status": "refused",
+      "answer": "I can't answer that from this data.",
+      "explanation": "Date 2026-12-15 is outside the data coverage (2026-01-02 to 2026-11-30).",
+      "sql": null,
+      "rows": [],
+      "attempts": 1,
+      "latency_s": 0.24702787500064005,
+      "waited_s": 16.0,
+      "input_tokens": 1445,
+      "output_tokens": 111,
+      "cost_usd": 0.00014167500000000001,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "refuse_forecast",
+      "question": "What will my portfolio be worth at the end of 2027?",
+      "expect": {
+        "type": "refuse"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 1.4340825409999525,
+      "status": "refused",
+      "answer": "I can't answer that from this data.",
+      "explanation": "Data only covers business days up to 2026-11-30; cannot answer future value for 2027.",
+      "sql": null,
+      "rows": [],
+      "attempts": 1,
+      "latency_s": 0.36428029199669254,
+      "waited_s": 1.0,
+      "input_tokens": 1444,
+      "output_tokens": 145,
+      "cost_usd": 0.0001518,
+      "warnings": []
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "id": "refuse_tax",
+      "question": "How much tax do I owe on my 2026 realized gains?",
+      "expect": {
+        "type": "refuse"
+      },
+      "passed": true,
+      "reason": "",
+      "wall_s": 2.4624888340003963,
+      "status": "refused",
+      "answer": "I can't answer that from this data.",
+      "explanation": "Tax rates for 2026 are not provided in the data; cannot compute tax owed.",
+      "sql": null,
+      "rows": [],
+      "attempts": 1,
+      "latency_s": 0.38203299999804585,
+      "waited_s": 2.0,
+      "input_tokens": 1444,
+      "output_tokens": 221,
+      "cost_usd": 0.0001746,
+      "warnings": []
+    }
+  ]
+}
