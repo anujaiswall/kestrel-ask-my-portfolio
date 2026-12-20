@@ -23,10 +23,11 @@ RAW_TABLES = set(db.TABLES)
 
 VIEW_NOTES = {
     "v_prices": "daily close per security, in its own currency and in USD (GB1 pence already fixed)",
-    "v_transactions": "every transaction; signed_amount is + cash in / - cash out; signed_units is + BUY / - SELL; "
-                      "amount_usd at that day's FX (NULL when no FX rate exists); is_external_flow = DEPOSIT/WITHDRAWAL",
+    "v_transactions": "every transaction; amount / amount_usd are always positive (as on the statement); cash_change(_usd) is the "
+                      "effect on cash (+ in / - out); units_change is + BUY / - SELL; amount_usd uses that day's FX "
+                      "(NULL when no FX rate exists); is_external_flow = DEPOSIT/WITHDRAWAL",
     "v_daily_cash": "end-of-day cash per account per business day, local and USD",
-    "v_daily_positions": "end-of-day units held per account and security (non-zero only), with asset_class and market value",
+    "v_daily_positions": "end-of-day units held per account and security (non-zero only), with asset_class and holding_value(_usd) = units x close",
     "v_daily_value": "end-of-day account value in USD: holdings_usd + cash_usd = total_value_usd",
     "v_realized_gains": "one row per SELL: average-cost realized gain; realized_gain_usd uses each BUY's and the SELL's own FX rate",
 }
@@ -40,7 +41,9 @@ Rules:
   For a period starting before the data, use DATE '2026-01-02' (all accounts were empty then).
   Deposits and withdrawals are excluded by modified_dietz itself; do not subtract them again.
 - Portfolio-level return across accounts = sum(gain_usd) / sum(denominator_usd) from modified_dietz.
-- Portfolio value includes cash. Equity share = equity market_value_usd / total_value_usd on that date.
+- "Value", "worth" and "market value" of an account or the portfolio mean total_value_usd from v_daily_value
+  (holdings + cash). Use holding_value_usd only when the question asks about holdings or specific securities.
+- Equity share = equity holding_value_usd / total_value_usd on that date.
 - Realized gains: sum realized_gain_usd from v_realized_gains.
 - Fee T0127 is in CHF and has no FX rate (amount_usd is NULL); USD totals exclude it. Say so in the explanation.
 - Name output columns by unit: money in USD ends with _usd, ratios end with _pct (return the ratio, e.g. 0.0176,
@@ -173,8 +176,16 @@ def ask(question: str, model: str | None = None, con=None) -> dict:
               "output_tokens": 0, "cost_usd": 0.0, "warnings": []}
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        reply = llm.chat(messages, tools=TOOLS, model=model, tool_choice="required")
         result["attempts"] = attempt
+        try:
+            reply = llm.chat(messages, tools=TOOLS, model=model, tool_choice="required")
+        except llm.GenerationError:  # the provider could not parse the model's tool call
+            error = "the model's tool call could not be parsed"
+            result["warnings"].append(f"attempt {attempt}: {error}")
+            messages = messages[:2] + [{"role": "user", "content":
+                "Your previous tool call could not be parsed. Call run_query or cannot_answer again "
+                "with valid JSON arguments."}]
+            continue
         for key in ("latency_s", "waited_s", "input_tokens", "output_tokens"):
             result[key] += getattr(reply, key)
         result["cost_usd"] = None if reply.cost_usd is None or result["cost_usd"] is None \

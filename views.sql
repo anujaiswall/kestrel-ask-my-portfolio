@@ -20,8 +20,9 @@ JOIN fx_rates fx ON fx.currency = s.currency AND fx.date = p.date;
 
 
 -- 2. Transactions with signs and USD values.
---    signed_amount: effect on the account's cash (+ money in, - money out).
---    signed_units:  effect on the position (+ BUY, - SELL, NULL otherwise).
+--    amount / amount_usd: always positive, as on the statement (use for "how much was paid / received").
+--    cash_change(_usd): effect on the account's cash (+ money in, - money out); sum it for net cash movement.
+--    units_change: effect on the position (+ BUY, - SELL, NULL otherwise).
 --    amount_usd is NULL when there is no FX rate for the currency (the CHF fee T0127).
 CREATE OR REPLACE VIEW v_transactions AS
 SELECT
@@ -34,12 +35,12 @@ SELECT
     t.amount,
     t.currency,
     CASE WHEN t.type IN ('DEPOSIT', 'SELL', 'DIVIDEND', 'INTEREST') THEN t.amount
-         ELSE -t.amount END AS signed_amount,
-    CASE t.type WHEN 'BUY' THEN t.units WHEN 'SELL' THEN -t.units END AS signed_units,
+         ELSE -t.amount END AS cash_change,
+    CASE t.type WHEN 'BUY' THEN t.units WHEN 'SELL' THEN -t.units END AS units_change,
     fx.rate_to_usd,
     t.amount * fx.rate_to_usd AS amount_usd,
     CASE WHEN t.type IN ('DEPOSIT', 'SELL', 'DIVIDEND', 'INTEREST') THEN t.amount
-         ELSE -t.amount END * fx.rate_to_usd AS signed_amount_usd,
+         ELSE -t.amount END * fx.rate_to_usd AS cash_change_usd,
     t.type IN ('DEPOSIT', 'WITHDRAWAL') AS is_external_flow
 FROM transactions t
 LEFT JOIN fx_rates fx ON fx.currency = t.currency AND fx.date = t.date;
@@ -53,7 +54,7 @@ WITH calendar AS (
     SELECT DISTINCT date FROM fx_rates
 ),
 daily_flows AS (
-    SELECT t.account_id, t.date, sum(t.signed_amount) AS net_amount
+    SELECT t.account_id, t.date, sum(t.cash_change) AS net_amount
     FROM v_transactions t
     JOIN accounts a USING (account_id)
     WHERE t.currency = a.currency
@@ -83,12 +84,12 @@ WITH calendar AS (
     SELECT DISTINCT date FROM fx_rates
 ),
 held AS (  -- every (account, security) pair that was ever traded
-    SELECT DISTINCT account_id, security_id FROM v_transactions WHERE signed_units IS NOT NULL
+    SELECT DISTINCT account_id, security_id FROM v_transactions WHERE units_change IS NOT NULL
 ),
 daily_trades AS (
-    SELECT account_id, security_id, date, sum(signed_units) AS net_units
+    SELECT account_id, security_id, date, sum(units_change) AS net_units
     FROM v_transactions
-    WHERE signed_units IS NOT NULL
+    WHERE units_change IS NOT NULL
     GROUP BY ALL
 ),
 running AS (
@@ -111,9 +112,9 @@ SELECT
     p.currency,
     r.units,
     p.close,
-    r.units * p.close AS market_value,
+    r.units * p.close AS holding_value,
     p.rate_to_usd,
-    r.units * p.close_usd AS market_value_usd
+    r.units * p.close_usd AS holding_value_usd
 FROM running r
 JOIN securities s USING (security_id)
 JOIN v_prices p USING (security_id, date)
@@ -123,7 +124,7 @@ WHERE r.units <> 0;
 -- 5. End-of-day total value per account in USD: holdings + cash.
 CREATE OR REPLACE VIEW v_daily_value AS
 WITH holdings AS (
-    SELECT account_id, date, sum(market_value_usd) AS holdings_usd
+    SELECT account_id, date, sum(holding_value_usd) AS holdings_usd
     FROM v_daily_positions
     GROUP BY ALL
 )
@@ -221,8 +222,8 @@ v_end AS (
 flows AS (
     SELECT
         account_id,
-        sum(signed_amount_usd) AS net_flows,
-        sum(signed_amount_usd * (end_date - date) / (end_date - start_date)) AS weighted_flows
+        sum(cash_change_usd) AS net_flows,
+        sum(cash_change_usd * (end_date - date) / (end_date - start_date)) AS weighted_flows
     FROM v_transactions
     WHERE is_external_flow AND date > start_date AND date <= end_date
     GROUP BY account_id

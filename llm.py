@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
-from openai import APIConnectionError, InternalServerError, OpenAI, RateLimitError
+from openai import APIConnectionError, BadRequestError, InternalServerError, OpenAI, RateLimitError
 
 load_dotenv()
 
@@ -30,6 +30,10 @@ _client = OpenAI(
     base_url=os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1"),
     max_retries=0,
 )
+
+
+class GenerationError(Exception):
+    """The provider rejected the model's own output (e.g. a malformed tool call), not our request."""
 
 
 @dataclass
@@ -59,6 +63,10 @@ def chat(messages, tools=None, model=None,tool_choice=None) -> Reply:
         try:
             response = _client.chat.completions.create(**kwargs)
             break
+        except BadRequestError as err:
+            if "failed_generation" in str(err) or "Parsing failed" in str(err):
+                raise GenerationError(str(err)) from err
+            raise
         except (RateLimitError, APIConnectionError, InternalServerError) as err:
             if attempt == MAX_RETRIES:
                 raise

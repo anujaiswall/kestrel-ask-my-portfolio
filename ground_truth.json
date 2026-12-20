@@ -254,6 +254,24 @@
       }
     },
     {
+      "id": "buys_acc1",
+      "question": "How much did ACC-1 spend buying securities in 2026, in USD?",
+      "expect": {
+        "type": "number",
+        "value": 194659.41,
+        "unit": "usd"
+      }
+    },
+    {
+      "id": "holdings_owner",
+      "question": "What were Mei Lin's holdings worth on 2026-09-30, excluding cash?",
+      "expect": {
+        "type": "number",
+        "value": 323585.59,
+        "unit": "usd"
+      }
+    },
+    {
       "id": "unrealized_nov",
       "question": "What was the total unrealized gain on all holdings on 2026-11-30?",
       "expect": {

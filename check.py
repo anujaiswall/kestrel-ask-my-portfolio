@@ -61,8 +61,8 @@ check("Q4 realized gain (alt: local x sell FX)", q4["alt_local_gain_at_sell_fx"]
 
 # Q5 equity share on 2026-06-30
 q5 = truth["q5_equity_share_2026_06_30"]
-equity, holdings = sql("""SELECT sum(market_value_usd) FILTER (WHERE asset_class = 'equity'),
-                                 sum(market_value_usd)
+equity, holdings = sql("""SELECT sum(holding_value_usd) FILTER (WHERE asset_class = 'equity'),
+                                 sum(holding_value_usd)
                           FROM v_daily_positions WHERE date = DATE '2026-06-30'""")[0]
 total = sql("SELECT sum(total_value_usd) FROM v_daily_value WHERE date = DATE '2026-06-30'")[0][0]
 check("Q5 equity share incl. cash", q5["share_of_total_incl_cash"], equity / total, RATIO_TOL)

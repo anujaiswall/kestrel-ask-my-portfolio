@@ -277,6 +277,11 @@ def eval_cases():
          number(flows_usd({"INTEREST"}, 2026, account_id="ACC-4"))),
         ("net_deposits", "What were net deposits (deposits minus withdrawals) in 2026, in USD?", number(deposits)),
         ("realized_acc1", "What was the realized gain on sales in ACC-1 in 2026?", number(realized_gains(2026, "ACC-1")[0])),
+        # added after v1, to check the v2 fixes generalise beyond the questions that failed
+        ("buys_acc1", "How much did ACC-1 spend buying securities in 2026, in USD?",
+         number(flows_usd({"BUY"}, 2026, account_id="ACC-1"))),
+        ("holdings_owner", "What were Mei Lin's holdings worth on 2026-09-30, excluding cash?",
+         number(sum(account_value(x, q3_end)[k] for x in ("ACC-1", "ACC-2") for k in ("equity", "bond")))),
         ("unrealized_nov", "What was the total unrealized gain on all holdings on 2026-11-30?",
          number(unrealized_gain(date(2026, 11, 30)))),
 
